@@ -10,14 +10,13 @@ const NOT_INVITED =
 function friendly(message: string) {
   if (/database error|not.?allowed|signups not allowed/i.test(message)) return NOT_INVITED;
   if (/rate limit|too many|security purposes/i.test(message)) return "Too many tries. Wait a minute, then try again.";
-  if (/expired|invalid/i.test(message)) return "That code didn’t work. Check it, or send a new one.";
+  if (/expired|invalid/i.test(message)) return "That link has expired. Send a new one.";
   return message || "Something went wrong. Try again.";
 }
 
 export default function LoginForm({ initialError }: { initialError: string }) {
-  const [step, setStep] = useState<"start" | "code">("start");
+  const [step, setStep] = useState<"start" | "sent">("start");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(initialError);
 
@@ -36,31 +35,20 @@ export default function LoginForm({ initialError }: { initialError: string }) {
     }
   }
 
-  async function sendCode(ev: FormEvent) {
+  async function sendLink(ev: FormEvent) {
     ev.preventDefault();
     const addr = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(addr)) return setError("Enter your email address.");
     setBusy(true);
     setError("");
-    const { error } = await supabase.auth.signInWithOtp({ email: addr, options: { shouldCreateUser: true } });
+    const { error } = await supabase.auth.signInWithOtp({
+      email: addr,
+      options: { shouldCreateUser: true, emailRedirectTo: `${location.origin}/auth/callback` },
+    });
     setBusy(false);
     if (error) return setError(friendly(error.message));
     setEmail(addr);
-    setStep("code");
-  }
-
-  async function verify(ev: FormEvent) {
-    ev.preventDefault();
-    const token = code.replace(/\D/g, "");
-    if (token.length < 6) return setError("Enter the code from the email.");
-    setBusy(true);
-    setError("");
-    const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
-    if (error) {
-      setBusy(false);
-      return setError(friendly(error.message));
-    }
-    location.replace("/");
+    setStep("sent");
   }
 
   return (
@@ -79,7 +67,7 @@ export default function LoginForm({ initialError }: { initialError: string }) {
               Continue with Google
             </button>
             <div className="or">or</div>
-            <form onSubmit={sendCode} noValidate>
+            <form onSubmit={sendLink} noValidate>
               <div className="grp">
                 <label className="fr full">
                   <input
@@ -95,45 +83,27 @@ export default function LoginForm({ initialError }: { initialError: string }) {
                 </label>
               </div>
               <button type="submit" className="btn primary" disabled={busy}>
-                {busy ? "Sending…" : "Email Me a Code"}
+                {busy ? "Sending…" : "Email Me a Sign-In Link"}
               </button>
             </form>
           </>
         ) : (
-          <form onSubmit={verify} noValidate>
+          <div>
             <p className="hint" style={{ margin: "0 4px 14px", fontSize: 16 }}>
-              We sent a code to <b style={{ color: "var(--ink)" }}>{email}</b>. Enter it here.
+              We sent a sign-in link to <b style={{ color: "var(--ink)" }}>{email}</b>. Open it on this device, in this
+              browser.
             </p>
-            <div className="grp">
-              <label className="fr full">
-                <input
-                  className="code num"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={10}
-                  placeholder="123456"
-                  aria-label="Code"
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  autoFocus
-                />
-              </label>
-            </div>
-            <button type="submit" className="btn primary" disabled={busy}>
-              {busy ? "Checking…" : "Sign In"}
-            </button>
             <button
               type="button"
               className="link"
               onClick={() => {
                 setStep("start");
-                setCode("");
                 setError("");
               }}
             >
               Use a different email
             </button>
-          </form>
+          </div>
         )}
 
         <p className="err" role="alert">{error}</p>
