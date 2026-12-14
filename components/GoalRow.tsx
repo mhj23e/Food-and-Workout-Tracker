@@ -6,12 +6,26 @@ import { useData } from "./DataProvider";
 import Ring from "./Ring";
 import { useSheets } from "./Sheets";
 import { AmountSheet, GoalSheet } from "./sheets/GoalSheets";
+import { ThreadSheet } from "./sheets/ThreadSheet";
+import { SocialSummary, type Social } from "./social";
 import { TRACK, activeNow, dayValue, fmtNum, isToggle, progress, unitLabel } from "@/lib/goals";
 import { shortDay } from "@/lib/dates";
 import type { Goal } from "@/lib/types";
 
 /** One goal with its ring. `controls` = Today tab (check-off buttons); otherwise Goals tab (details + Edit). */
-export default function GoalRow({ goal: g, controls }: { goal: Goal; controls?: boolean }) {
+export default function GoalRow({
+  goal: g,
+  controls,
+  social,
+  noTap,
+}: {
+  goal: Goal;
+  controls?: boolean;
+  /** Reactions/comments to summarize under the goal. */
+  social?: Social;
+  /** Inside the goal's own thread: don't open it again. */
+  noTap?: boolean;
+}) {
   const { meId, today, people } = useApp();
   const data = useData();
   const { open } = useSheets();
@@ -59,7 +73,14 @@ export default function GoalRow({ goal: g, controls }: { goal: Goal; controls?: 
   return (
     <div className="row">
       <Ring pct={p.pct} color={color} />
-      <div className="rt">
+      <div
+        className={`rt ${noTap ? "" : "tap"}`}
+        role={noTap ? undefined : "button"}
+        tabIndex={noTap ? undefined : 0}
+        aria-label={noTap ? undefined : `${g.title}: reactions and comments`}
+        onClick={noTap ? undefined : () => open(<ThreadSheet goal={g} />)}
+        onKeyDown={noTap ? undefined : (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open(<ThreadSheet goal={g} />))}
+      >
         <b>{g.title}</b>
         {controls ? (
           <span>{val}{streakEl}</span>
@@ -73,6 +94,7 @@ export default function GoalRow({ goal: g, controls }: { goal: Goal; controls?: 
           </span>
         )}
         {!controls && g.description && <span className="desc">{g.description}</span>}
+        {social && <SocialSummary type="goal" id={g.id} social={social} />}
       </div>
       {button}
     </div>

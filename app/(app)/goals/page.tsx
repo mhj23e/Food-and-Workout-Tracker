@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSocial } from "@/components/social";
 import { useApp } from "@/components/AppProvider";
 import Avatar, { firstName } from "@/components/Avatar";
 import { useData } from "@/components/DataProvider";
@@ -14,6 +15,8 @@ export default function GoalsPage() {
   const { people, meId } = useApp();
   const { goals, loaded, error } = useData();
   const { open } = useSheets();
+  const targets = useMemo(() => goals.map((g) => ({ type: "goal" as const, id: g.id })), [goals]);
+  const social = useSocial(targets);
   const [f, setF] = useState<(typeof FILTERS)[number][0]>("active");
   return (
     <section className="view">
@@ -33,7 +36,7 @@ export default function GoalsPage() {
             <div key={p.id}>
               <p className="gh"><Avatar p={p} small />{p.id === meId ? "Your" : `${firstName(p)}’s`} Goals</p>
               <div className="grp">
-                {gs.length ? gs.map((g) => <GoalRow key={g.id} goal={g} />) : <p className="empty">{loaded ? `No ${f} goals.` : "Loading…"}</p>}
+                {gs.length ? gs.map((g) => <GoalRow key={g.id} goal={g} social={social} />) : <p className="empty">{loaded ? `No ${f} goals.` : "Loading…"}</p>}
               </div>
             </div>
           );

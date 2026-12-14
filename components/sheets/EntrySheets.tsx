@@ -3,13 +3,12 @@
 import { useState } from "react";
 import { useApp } from "../AppProvider";
 import { useData } from "../DataProvider";
-import EntryCard from "../EntryCard";
 import PhotoBox from "../PhotoBox";
 import { FullRow, Group, Row, Sheet, useSheets } from "../Sheets";
 import { MEALS, WORKOUTS } from "@/lib/constants";
 import { isDay, nowTimeIn } from "@/lib/dates";
 import { deletePhoto, uploadPhoto } from "@/lib/photos";
-import type { Entry, Exercise, Food } from "@/lib/types";
+import type { Exercise, Food } from "@/lib/types";
 
 function defaultMeal(time: string) {
   const h = Number(time.slice(0, 2));
@@ -201,19 +200,6 @@ export function ExerciseSheet({ entry }: { entry?: Exercise }) {
       <p className="gl">Photo or Screenshot (Optional)</p>
       <PhotoBox path={entry?.photo_path} onFile={setFile} />
       {entry && <DeleteButton label="Delete Workout" onConfirm={() => deleteEntry("exercise", entry)} />}
-    </Sheet>
-  );
-}
-
-/** Read-only view of an entry (comments join it in milestone 4). */
-export function EntrySheet({ entry }: { entry: Entry }) {
-  const { open } = useSheets();
-  const edit = () => open(entry.kind === "food" ? <FoodSheet entry={entry} /> : <ExerciseSheet entry={entry} />);
-  return (
-    <Sheet title={entry.kind === "food" ? entry.meal || "Food" : "Workout"} saveLabel={null} cancelLabel="Done">
-      <div style={{ marginTop: 12 }}>
-        <EntryCard entry={entry} onEdit={edit} />
-      </div>
     </Sheet>
   );
 }

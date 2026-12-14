@@ -8,7 +8,10 @@ import GoalRow from "@/components/GoalRow";
 import { useSheets } from "@/components/Sheets";
 import Stats from "@/components/Stats";
 import { CameraIcon, RunnerIcon } from "@/components/icons";
-import { EntrySheet, ExerciseSheet, FoodSheet } from "@/components/sheets/EntrySheets";
+import { ExerciseSheet, FoodSheet } from "@/components/sheets/EntrySheets";
+import { ThreadSheet } from "@/components/sheets/ThreadSheet";
+import { useSocial } from "@/components/social";
+import { useMemo } from "react";
 import { GoalSheet } from "@/components/sheets/GoalSheets";
 import { fmtTime, mondayOf } from "@/lib/dates";
 import { asExercise, asFood, byTimeAsc } from "@/lib/entries";
@@ -39,6 +42,8 @@ export default function TodayPage() {
   const { open } = useSheets();
   const whose = (id: string, name: string) => (id === meId ? "Your" : `${name}’s`);
   const ws = mondayOf(today);
+  const goalTargets = useMemo(() => data.goals.map((g) => ({ type: "goal" as const, id: g.id })), [data.goals]);
+  const social = useSocial(goalTargets);
 
   return (
     <section className="view">
@@ -68,7 +73,7 @@ export default function TodayPage() {
               <p className="gh"><Avatar p={p} small />{whose(p.id, firstName(p))} Goals</p>
               <div className="grp">
                 {gs.length ? (
-                  gs.map((g) => <GoalRow key={g.id} goal={g} controls />)
+                  gs.map((g) => <GoalRow key={g.id} goal={g} controls social={social} />)
                 ) : (
                   <p className="empty">
                     {!data.loaded ? "Loading…" : p.id === meId ? "No goals yet. Tap New Goal to write your first one." : "No goals yet."}
@@ -98,13 +103,13 @@ export default function TodayPage() {
               </div>
               {f.length > 0 && (
                 <div className="thumbs">
-                  {f.map((e) => <Thumb key={e.id} f={e} onOpen={() => open(<EntrySheet entry={asFood(e)} />)} />)}
+                  {f.map((e) => <Thumb key={e.id} f={e} onOpen={() => open(<ThreadSheet entry={asFood(e)} />)} />)}
                 </div>
               )}
               {x.length > 0 && (
                 <div style={{ paddingBottom: 6 }}>
                   {x.map((e) => (
-                    <button key={e.id} type="button" className="lrow" onClick={() => open(<EntrySheet entry={asExercise(e)} />)}>
+                    <button key={e.id} type="button" className="lrow" onClick={() => open(<ThreadSheet entry={asExercise(e)} />)}>
                       <span className="ic" style={{ background: "#30d158", width: 32, height: 32, borderRadius: 9 }}><RunnerIcon /></span>
                       <span className="lt">
                         <b style={{ fontWeight: 500 }}>{e.type || "Workout"}</b>

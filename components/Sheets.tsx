@@ -132,8 +132,11 @@ export function Sheet({
   saveLabel = "Save",
   savingLabel,
   cancelLabel = "Cancel",
+  keepOpen = false,
   children,
 }: {
+  /** Stay open after a successful onSave (e.g. sending a comment). */
+  keepOpen?: boolean;
   title: string;
   onSave?: () => Promise<void> | void;
   saveLabel?: string | null;
@@ -152,7 +155,7 @@ export function Sheet({
     setErr("");
     try {
       await onSave();
-      close();
+      if (!keepOpen) close();
     } catch (x) {
       setErr(x instanceof Error ? x.message : "Couldn’t save. Try again.");
     } finally {

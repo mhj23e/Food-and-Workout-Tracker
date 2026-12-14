@@ -3,11 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useApp } from "./AppProvider";
 import { mondayOf } from "@/lib/dates";
+import { EX_COLS, FOOD_COLS } from "@/lib/queries";
 import { deletePhoto } from "@/lib/photos";
 import type { Checkin, Exercise, Food, Goal } from "@/lib/types";
 
-const FOOD_COLS = "id,user_id,date,time,meal,title,note,calories,protein,photo_path,ai_status,ai,created_at";
-const EX_COLS = "id,user_id,date,time,type,minutes,intensity,distance,dist_unit,sets,note,photo_path,created_at";
 
 type Data = {
   loaded: boolean;
@@ -18,6 +17,10 @@ type Data = {
   goals: Goal[];
   checkins: Checkin[];
   streaks: Record<string, number>;
+  /** Bumps whenever anything changes in the database (Supabase Realtime), so views can refetch. */
+  version: number;
+  /** Mark that this phone changed something, so open views refetch without waiting for Realtime. */
+  touch: () => void;
   refresh: () => Promise<void>;
   saveFood: (row: Partial<Food>, id?: string) => Promise<void>;
   saveExercise: (row: Partial<Exercise>, id?: string) => Promise<void>;
@@ -39,7 +42,8 @@ const fail = (e: { message: string } | null, msg = "Couldn’t save. Try again."
 };
 
 export default function DataProvider({ children }: { children: ReactNode }) {
-  const { supabase, today, meId } = useApp();
+  const { supabase, today, meId, reload: reloadProfiles } = useApp();
+  const [version, setVersion] = useState(0);
   const [food, setFood] = useState<Food[]>([]);
   const [exercise, setExercise] = useState<Exercise[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -85,6 +89,42 @@ export default function DataProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", refresh);
     };
   }, [refresh]);
+
+  // Realtime: any change by either person refreshes this week's data and bumps `version`.
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+  const reloadRef = useRef(reloadProfiles);
+  reloadRef.current = reloadProfiles;
+  useEffect(() => {
+    if (!meId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let profilesChanged = false;
+    const bump = (table: string) => {
+      if (table === "profiles") profilesChanged = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        refreshRef.current();
+        if (profilesChanged) reloadRef.current();
+        profilesChanged = false;
+        setVersion((v) => v + 1);
+      }, 250);
+    };
+    const tables = ["food_entries", "exercise_entries", "goals", "goal_checkins", "reactions", "comments", "profiles", "nudges"];
+    let ch = supabase.channel(`db-${meId}`);
+    for (const table of tables) {
+      ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, () => bump(table));
+    }
+    ch.subscribe((status) => {
+      // After a reconnect, catch up on anything missed while offline.
+      if (status === "SUBSCRIBED") bump("");
+    });
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(ch);
+    };
+  }, [supabase, meId]);
+
+  const touch = useCallback(() => setVersion((v) => v + 1), []);
 
   const saveFood = useCallback<Data["saveFood"]>(
     async (row, id) => {
@@ -160,8 +200,8 @@ export default function DataProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Data>(
-    () => ({ loaded, error, food, exercise, goals, checkins, streaks, refresh, saveFood, saveExercise, deleteEntry, saveGoal, deleteGoal, setCheckin }),
-    [loaded, error, food, exercise, goals, checkins, streaks, refresh, saveFood, saveExercise, deleteEntry, saveGoal, deleteGoal, setCheckin],
+    () => ({ loaded, error, food, exercise, goals, checkins, streaks, version, touch, refresh, saveFood, saveExercise, deleteEntry, saveGoal, deleteGoal, setCheckin }),
+    [loaded, error, food, exercise, goals, checkins, streaks, version, touch, refresh, saveFood, saveExercise, deleteEntry, saveGoal, deleteGoal, setCheckin],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

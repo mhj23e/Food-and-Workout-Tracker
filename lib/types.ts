@@ -55,3 +55,9 @@ export type Checkin = {
   value: number;
   done: boolean;
 };
+
+export type TargetType = "food" | "exercise" | "goal";
+export type Target = { type: TargetType; id: string };
+
+export type Reaction = { id: string; target_type: TargetType; target_id: string; user_id: string; emoji: string };
+export type Comment = { id: string; target_type: TargetType; target_id: string; user_id: string; body: string; created_at: string };

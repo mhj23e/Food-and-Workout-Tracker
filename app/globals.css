@@ -216,3 +216,12 @@ body:has(.auth){padding-bottom:0}
 .signout{margin-top:24px;width:100%;background:var(--card);color:var(--red);border-radius:14px;min-height:50px;font-size:17px}
 .qt:disabled{opacity:.55;cursor:default}
 .qt:disabled:active{transform:none}
+.send:disabled{opacity:.4}
+.soc{display:block;margin-top:2px;font-size:14px;color:var(--muted)}
+.rt.tap{cursor:pointer;text-align:left}
+.feed .card .rx{padding-top:4px}
+.more{display:flex;justify-content:center;padding:8px 0 24px}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--fill);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;color:var(--muted)}
+.grp>.lrow+.lrow::before{left:16px}
+.grp>.lrow{min-height:46px}
+.lrow:disabled{opacity:.5}

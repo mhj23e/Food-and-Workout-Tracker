@@ -14,7 +14,15 @@ export function exSummary(e: Pick<Exercise, "minutes" | "distance" | "dist_unit"
 
 export const entryTitle = (e: Entry) => (e.kind === "food" ? e.title || e.meal || "Food" : e.type || "Workout");
 
-export default function EntryCard({ entry: e, onEdit }: { entry: Entry; onEdit?: () => void }) {
+export default function EntryCard({
+  entry: e,
+  onEdit,
+  footer,
+}: {
+  entry: Entry;
+  onEdit?: () => void;
+  footer?: React.ReactNode;
+}) {
   const { people, meId } = useApp();
   const who = people.find((p) => p.id === e.user_id);
   const photo = usePhotoUrl(e.photo_path);
@@ -47,7 +55,7 @@ export default function EntryCard({ entry: e, onEdit }: { entry: Entry; onEdit?:
         ) : (
           <div className="pic" style={{ aspectRatio: "4 / 3" }} />
         ))}
-      <div className="bd" style={{ paddingBottom: 14 }}>
+      <div className="bd" style={{ paddingBottom: footer ? 4 : 14 }}>
         <h3>{title}</h3>
         {sub && <p className="muted">{sub}</p>}
         {tags.length > 0 && (
@@ -57,6 +65,7 @@ export default function EntryCard({ entry: e, onEdit }: { entry: Entry; onEdit?:
         )}
         {e.note && <p style={{ whiteSpace: "pre-wrap" }}>{e.note}</p>}
       </div>
+      {footer}
     </article>
   );
 }
