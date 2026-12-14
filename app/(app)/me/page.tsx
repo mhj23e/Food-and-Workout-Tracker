@@ -75,8 +75,8 @@ export default function MePage() {
 
       <p className="gl">Coming Next</p>
       <div className="grp">
-        <div className="row"><div className="rt"><b>Food and workout logging</b><span>Photos, meals, workouts, edit and delete.</span></div></div>
-        <div className="row"><div className="rt"><b>Goals, feed and notifications</b><span>Rings and streaks, reactions and comments, nudges as push notifications.</span></div></div>
+        <div className="row"><div className="rt"><b>Shared feed and history</b><span>Both of your entries, reactions, comments and the month calendar.</span></div></div>
+        <div className="row"><div className="rt"><b>Notifications</b><span>Nudges and reminders as push notifications on your phone.</span></div></div>
       </div>
     </section>
   );
